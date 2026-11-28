@@ -1,0 +1,3 @@
+model,memory_before_mib,memory_after_mib,peak_memory_mib,peak_extra_memory_mib
+Baseline_FP32,72.896484375,72.9013671875,176.896484375,104.0
+INT8_reconstructed_FP32_execution,81.87109375,81.8759765625,185.87109375,104.0

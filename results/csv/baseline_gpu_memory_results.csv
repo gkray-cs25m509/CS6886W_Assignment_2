@@ -1,0 +1,2 @@
+experiment,memory_before_mib,memory_after_mib,peak_gpu_memory_mib,additional_peak_memory_mib,batch_size
+Baseline_FP32,72.712890625,72.712890625,176.712890625,104.0,128

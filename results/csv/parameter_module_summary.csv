@@ -1,0 +1,4 @@
+module_type,tensor_count,parameter_elements,fp32_bytes
+Conv2d,52,2189760,8759040
+BatchNorm2d,104,34112,136448
+Linear,2,12810,51240

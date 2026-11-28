@@ -1,0 +1,2 @@
+activation_layers,total_activation_mib,largest_activation_mib,peak_gpu_memory_mib
+35,243.375,48.0,167.97265625

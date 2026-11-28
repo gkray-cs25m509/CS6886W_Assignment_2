@@ -1,0 +1,3 @@
+representation,parameter_bytes,buffer_bytes,scale_metadata_bytes,estimated_metadata_bytes,total_representation_bytes,total_representation_mib
+FP32 model state,8946728,136864,0,0,9083592,8.662788391113281
+INT8 packed representation,2236682,136864,632,23661,2397839,2.286757469177246

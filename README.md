@@ -374,3 +374,108 @@ The script writes `gpu_int8_reproducible_results.csv` to the output directory.
 
 This result is separate from the original fake-quantization experiments.
 It should not be interpreted as native INT8 execution.
+---
+
+## Appendix B. Genuine GPU-Resident INT8 Activation Experiment
+
+This experiment evaluates GPU-resident INT8 activation representations
+for MobileNetV2. It is separate from the original fake-quantization
+experiments and the weight-only INT8 experiment in Appendix A.
+
+### Activation quantization method
+
+The 19 MobileNetV2 feature stages are captured individually.
+Each output uses symmetric, per-tensor signed INT8 quantization:
+
+`scale = max(abs(X)) / 127`
+
+`Q = clamp(round(X / scale), -127, 127)`
+
+The INT8 tensor and its FP32 scale are retained on CUDA.
+
+### Actual GPU-resident activation storage
+
+| Measurement | Result |
+|---|---:|
+| Feature stages captured | 19 |
+| FP32 activation storage | 43,319,296 bytes |
+| INT8 activation payload | 10,829,824 bytes |
+| FP32 scale metadata | 76 bytes |
+| Total INT8 representation | 10,829,900 bytes |
+| Compression ratio | Approximately 4.0x |
+| Storage reduction | Approximately 75.00% |
+
+These measurements represent a batch of 128 test images with all 19
+stage outputs retained simultaneously.
+
+### Controlled GPU allocation audit
+
+| Measurement | FP32 | INT8 |
+|---|---:|---:|
+| Allocation above baseline | 41.3125 MiB | 10.3374 MiB |
+
+This demonstrates reduced persistent activation representation storage.
+It does not establish a 75% reduction in total inference peak memory.
+
+### CIFAR-10 test results
+
+| Measurement | Result |
+|---|---:|
+| Test images | 10,000 |
+| FP32 accuracy | 87.48% |
+| INT8 activation accuracy | 87.48% |
+| Accuracy difference | 0.00 percentage points |
+| FP32 average loss | 0.380289 |
+| INT8 average loss | 0.382097 |
+| Prediction agreement | 99.01% |
+| Maximum logit difference | 0.793612 |
+| Mean logit difference | 0.068142 |
+| Inference time | 3.5959 seconds |
+
+### Standalone GPU measurements
+
+| Measurement | Result |
+|---|---:|
+| CUDA allocation increase during capture | 18.4624 MiB |
+| GPU allocation before inference | 16.8645 MiB |
+| GPU allocation after inference | 17.0567 MiB |
+| Peak allocated GPU memory | 124.75 MiB |
+| Peak additional inference allocation | 107.88 MiB |
+
+Capture-time allocation includes execution-related allocations in
+addition to the retained INT8 representation. It is not the size of
+the compressed representation alone.
+
+### Reproduction command
+
+This experiment requires a CUDA-enabled GPU and a local CIFAR-10 dataset.
+
+```bash
+python experiments/run_gpu_int8_activation_experiment.py \
+    --checkpoint checkpoints/mobilenetv2_baseline_best.pth \
+    --data-dir /path/to/cifar-10-data \
+    --output-dir results/csv \
+    --batch-size 128 \
+    --num-workers 2 \
+    --seed 42
+```
+
+The script writes `gpu_int8_activation_reproducible_results.csv`.
+
+### Implementation and limitations
+
+- Implementation: `src/activation_compression.py`
+- Experiment: `experiments/run_gpu_int8_activation_experiment.py`
+- All 19 captured activation tensors are CUDA INT8 tensors.
+- Each activation stage has an FP32 scale tensor stored on CUDA.
+- The storage audit retains all captured stage outputs simultaneously.
+- Inference dequantizes each stage output to FP32 before the next stage.
+- Native INT8 arithmetic and low-bit activation kernels are not implemented.
+- The experiment demonstrates approximately 75% reduction in persistent
+  activation representation storage.
+- It does not demonstrate a 75% reduction in total inference peak memory.
+- CUDA allocation overhead and temporary execution tensors are distinct
+  from the persistent activation representation size.
+
+This result is separate from the original fake-quantization experiments
+and the GPU-resident INT8 weight experiment in Appendix A.

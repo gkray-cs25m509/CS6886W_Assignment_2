@@ -183,8 +183,11 @@ CS6886W_A2/
 │   ├── train.py
 │   ├── quantization.py
 │   ├── compression.py
+│   ├── in_memory_compression.py
 │   ├── evaluation.py
 │   └── utils.py
+├── experiments/
+│   └── run_gpu_int8_experiment.py
 ├── results/
 │   ├── csv/
 │   └── figures/
@@ -201,6 +204,20 @@ The CIFAR-10 dataset is not included in this repository.
 ## 9. Environment and Installation
 
 The experiments were developed in Google Colab using a Tesla T4 GPU.
+
+### Tested environment
+
+| Component | Version / Configuration |
+|---|---|
+| Python | 3.13.16 |
+| PyTorch | 2.14.1+cu130 |
+| Torchvision | 0.29.1+cu130 |
+| PyTorch CUDA build | 13.0 |
+| GPU | NVIDIA Tesla T4 |
+
+The versions above describe the environment used for the reported experiments.
+The `requirements.txt` file specifies minimum dependency versions rather than
+an exact, fully pinned environment.
 
 Install dependencies:
 
@@ -280,3 +297,80 @@ The experiments show that INT8 weight and activation quantization can preserve t
 More aggressive 4-bit configurations reduce the estimated representation size further but produce significant accuracy degradation.
 
 EXP_02 (INT8/INT8) provides the best observed balance between classification accuracy and estimated compression among the tested configurations.
+
+---
+
+## Appendix A. Genuine GPU-Resident INT8 Weight Experiment
+
+This is a separate experiment from the original eight fake-quantization runs.
+
+### Actual GPU-resident tensor storage
+
+| Measurement | Result |
+|---|---:|
+| INT8 parameter tensors | 158 |
+| Parameter elements | 2,236,682 |
+| INT8 weight storage | 2,236,682 bytes |
+| FP32 scale storage | 632 bytes |
+| FP32 model buffers | 136,864 bytes |
+| Total unique tensor storage | 2,374,178 bytes |
+| Total storage | 2.2642 MiB |
+
+The FP32 parameter and buffer representation occupies 9,083,592 bytes (8.6628 MiB).
+The INT8 representation uses approximately 3.826 times less tensor storage,
+a reduction of approximately 73.86%.
+
+### CIFAR-10 test results
+
+| Measurement | Result |
+|---|---:|
+| Test images | 10,000 |
+| Correct predictions | 8,734 |
+| Test accuracy | 87.34% |
+| Average test loss | 0.382164 |
+| FP32 baseline accuracy | 87.48% |
+| Accuracy difference | -0.14 percentage points |
+
+### Standalone GPU measurement
+
+| Measurement | Result |
+|---|---:|
+| GPU allocation before inference | 12.06 MiB |
+| GPU allocation after inference | 12.24 MiB |
+| Peak allocated GPU memory | 117.54 MiB |
+| Peak additional allocation | 105.48 MiB |
+| Total test-set inference time | 2.1608 seconds |
+
+The notebook and standalone memory measurements were taken in separate runs.
+Their CUDA allocation baselines differ and should not be directly compared.
+
+### Reproduction command
+
+This experiment requires a CUDA-enabled GPU and a local CIFAR-10 dataset.
+
+```bash
+python experiments/run_gpu_int8_experiment.py \
+    --checkpoint checkpoints/mobilenetv2_baseline_best.pth \
+    --data-dir /path/to/cifar-10-data \
+    --output-dir results/csv \
+    --batch-size 128 \
+    --num-workers 2 \
+    --seed 42
+```
+
+The script writes `gpu_int8_reproducible_results.csv` to the output directory.
+
+### Implementation and limitations
+
+- Implementation: `src/in_memory_compression.py`
+- Experiment script: `experiments/run_gpu_int8_experiment.py`
+- All model parameters are stored as INT8 CUDA tensors.
+- Individual layers are reconstructed into FP32 immediately before computation.
+- Activations and BatchNorm running-statistic buffers remain FP32.
+- Native INT8 arithmetic and low-bit convolution kernels are not implemented.
+- The experiment demonstrates reduced persistent parameter-and-buffer tensor storage.
+- It does not demonstrate reduced peak inference memory.
+- Python object overhead and temporary FP32 layer reconstruction are excluded from the tensor-storage audit.
+
+This result is separate from the original fake-quantization experiments.
+It should not be interpreted as native INT8 execution.

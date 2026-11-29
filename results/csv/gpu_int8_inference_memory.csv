@@ -1,0 +1,2 @@
+model,batch_size,persistent_before_MiB,persistent_after_MiB,peak_allocated_MiB,peak_additional_MiB,inference_time_seconds,test_accuracy_percent
+GPU_resident_INT8_layerwise,128,12.6064453125,12.611328125,116.607421875,104.0009765625,0.01601572800007034,87.34

@@ -1,0 +1,2 @@
+model,batch_size,model_resident_mib,memory_before_inference_mib,memory_after_inference_mib,peak_gpu_memory_mib,peak_additional_inference_mib,inference_time_seconds
+FP32 baseline,128,8.740234375,18.3701171875,18.375,122.3701171875,104.0,0.016051497999967523

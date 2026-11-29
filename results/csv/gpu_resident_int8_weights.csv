@@ -1,0 +1,2 @@
+representation,parameter_elements,int8_weight_bytes,scale_bytes,buffer_bytes,total_tensor_bytes,actual_gpu_allocation_bytes
+GPU-resident INT8 weights,2236682,2236682,632,136864,2374178,2544640

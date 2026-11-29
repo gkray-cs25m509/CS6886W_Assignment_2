@@ -1,0 +1,2 @@
+experiment,device,pytorch_version,test_images,correct_predictions,accuracy_percent,average_loss,weight_bytes,scale_bytes,buffer_bytes,total_tensor_bytes,total_tensor_mib,memory_before_inference_bytes,memory_after_inference_bytes,peak_allocated_bytes,peak_additional_bytes,inference_time_seconds,batch_size,seed
+GPU_resident_INT8_layerwise,Tesla T4,2.14.1+cu130,10000,8734,87.34,0.3821637937068939,2236682,632,136864,2374178,2.264192581176758,12637184,12835328,123269120,110631936,2.160810743999491,128,42
